@@ -5,7 +5,7 @@ import { extensionImage, monterVideo } from "./video.server";
 import type { PlanAnime } from "./hyperframes";
 import type { Explication } from "./explication";
 import type { Decoupe } from "./decoupe";
-import { consigneHistoire, consignePresentation, estDecoupe, estHistoire, lireHistoire, planFinal } from "./decoupe-script";
+import { consigneHistoire, consignePresentation, estDecoupe, estHistoire, diagnosticHistoire, lireHistoire, planFinal } from "./decoupe-script";
 import { ficheDeConsigne } from "./histoires";
 import { rechercherHistoire } from "./histoire.server";
 import { photo as photoPexels } from "./pexels.server";
@@ -441,29 +441,30 @@ async function fabriquerHistoire(
   await journal("action", `🎬 Écriture du script « ${presentation ? "Présentation" : "Histoire"} » (papier découpé) : « ${t.titre} »`);
   // Deux essais : si le premier script cite des chiffres absents des sources
   // (statistiques de marché inventées, par exemple), le second n'en a aucun.
+  let derniere = "";
   const ecrire = async (sansChiffre: boolean) => lireHistoire(
-    await demanderIA(
+    (derniere = await demanderIA(
       (presentation
         ? consignePresentation([sujet, t.consigne, t.brouillon ? `Texte de la publication : ${t.brouillon.slice(0, 700)}` : ""].filter(Boolean).join("\n"), contexte ?? "", marque)
         : consigneHistoire(sujet, sources, marque)) +
         (sansChiffre ? "\nIMPORTANT : le script précédent citait des chiffres absents des sources et a été refusé. Cette fois, n'écris AUCUN chiffre, aucune date, aucun pourcentage." : ""),
       {
       systeme: "Tu es scénariste de vidéos courtes pour le bâtiment. Tu réponds uniquement en JSON valide.",
-      maxTokens: 1500,
+      maxTokens: 2500,
       // NVIDIA d'abord (60 % du temps pour son modèle encore actif) : Gemini
       // répond souvent « surchargé » (503) et mangeait tout le délai.
       delaiTotal: sansChiffre ? 80_000 : 130_000,
       gemini: "secours",
-    }),
+    })),
     textes,
     interdits,
   );
   let script = await ecrire(false);
   if (!script) {
-    await journal("info", "Script refusé (chiffres absents des sources) : nouvel essai sans aucun chiffre.");
+    await journal("info", `Script refusé (${diagnosticHistoire(derniere)}) : nouvel essai sans aucun chiffre.`);
     script = await ecrire(true);
   }
-  if (!script) throw new Error("script illisible, ou faits absents des sources");
+  if (!script) throw new Error(`script refusé : ${diagnosticHistoire(derniere)}`);
   const essai = /14 jours/i.test(contexte ?? "") ? "14 JOURS GRATUITS" : "ESSAI GRATUIT";
   const plans = [...script.plans, planFinal(marque, site, essai)];
   await journal("info", `Script : ${plans.length} plans — « ${plans[0].titre} »`);

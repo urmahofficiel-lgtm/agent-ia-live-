@@ -68,6 +68,20 @@ export const choquant = (t: string) => CHOQUANT.test(t);
 
 export const enAnglais = (t: string) => (t.match(MOTS_ANGLAIS) ?? []).length >= 2;
 
+// Pourquoi un script a été refusé (pour le journal), en quelques mots.
+export function diagnosticHistoire(reponse: string): string {
+  if (!reponse.trim()) return "réponse vide de l'IA";
+  const debut = reponse.indexOf("{");
+  const fin = reponse.lastIndexOf("}");
+  if (debut === -1 || fin <= debut) return "pas de JSON dans la réponse";
+  try {
+    const j = JSON.parse(reponse.slice(debut, fin + 1)) as { plans?: unknown[] };
+    return `${(j.plans ?? []).length} plans reçus, moins de 5 gardés (chiffre absent des sources, anglais, icône inconnue ou mot interdit)`;
+  } catch {
+    return `JSON coupé ou invalide (${reponse.length} caractères)`;
+  }
+}
+
 export function lireHistoire(reponse: string, sources: string, interdits: string[] = []): ScriptHistoire | null {
   const debut = reponse.indexOf("{");
   const fin = reponse.lastIndexOf("}");
