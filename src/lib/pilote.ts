@@ -475,3 +475,49 @@ export function tachesDuJour(
     };
   });
 }
+
+// --- LinkedIn : un sujet à part, toujours une fonction de l'outil -----------
+// Accord de Younes du 04/12/2026 : sur LinkedIn, seuls les posts qui annoncent
+// une fonction concrète ont pris (« Nouveau : analyse IA des appels d'offres »,
+// 54 vues contre 1 à 10 pour les conseils). LinkedIn ne reprend donc plus le
+// sujet des autres réseaux : il présente, à tour de rôle, une fonction réelle.
+export const FONCTIONS_LINKEDIN: Sujet[] = [
+  {
+    titre: "Nouveau : l'IA lit vos dossiers d'appels d'offres",
+    consigne: "Annonce la fonction d'analyse IA des appels d'offres : on dépose le PDF du dossier (DCE, CCTP, règlement), on obtient la synthèse, les exigences et la liste des pièces à fournir.",
+  },
+  {
+    titre: "Votre devis dicté à la voix, depuis le chantier",
+    consigne: "Présente la fonction Devis IA : on dicte le chantier à voix haute, l'IA prépare les lignes du devis, on ajuste et on envoie le PDF au client.",
+  },
+  {
+    titre: "Le suivi de chantier en photos, au même endroit",
+    consigne: "Présente le suivi de chantier en photos datées : chaque étape photographiée sur le chantier est rangée avec le chantier, prête à montrer au client.",
+  },
+  {
+    titre: "Facture électronique : vos factures déjà au bon format",
+    consigne: "Présente la facturation de l'outil et le format Factur-X de la facture électronique, tel que la fiche de la marque le décrit.",
+  },
+  {
+    titre: "Le compte rendu de chantier fait en quelques gestes",
+    consigne: "Présente la fonction de compte rendu de chantier de l'outil, telle que la fiche de la marque la décrit : ce qu'on note sur place, ce que reçoit le client.",
+  },
+  {
+    titre: "Vos devis partent d'un modèle, plus d'une page blanche",
+    consigne: "Présente les modèles de devis de l'outil : on part d'un modèle de son métier au lieu de tout réécrire.",
+  },
+];
+
+export function sujetLinkedin(jour: string): Sujet {
+  const numero = Math.floor(Date.parse(`${jour}T00:00:00Z`) / 86_400_000);
+  return FONCTIONS_LINKEDIN[((numero % FONCTIONS_LINKEDIN.length) + FONCTIONS_LINKEDIN.length) % FONCTIONS_LINKEDIN.length];
+}
+
+// Remplace le sujet des posts LinkedIn du jour (toutes langues : le post en
+// langue étrangère reste la même fonction) par la fonction du jour.
+export function avecSujetLinkedin<T extends { plateforme: string; titre: string; consigne: string }>(taches: T[], jour: string): T[] {
+  const s = sujetLinkedin(jour);
+  return taches.map((t) =>
+    t.plateforme === "linkedin" ? { ...t, titre: s.titre, consigne: `${s.consigne}\n\nType de publication : annonce d'une fonction concrète de l'outil.\n${REGLES_PILOTE}` } : t,
+  );
+}

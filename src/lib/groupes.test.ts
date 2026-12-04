@@ -36,3 +36,16 @@ describe("groupes Facebook", () => {
     expect(p.creneaux.map((c) => c.plateforme)).toEqual(["facebook_groupe"]);
   });
 });
+
+import { avecSujetLinkedin, FONCTIONS_LINKEDIN } from "./pilote";
+describe("sujet LinkedIn à part", () => {
+  it("LinkedIn présente une fonction de l'outil, les autres réseaux gardent leur sujet", () => {
+    const t = [
+      { plateforme: "linkedin", titre: "4 conseils", consigne: "x" },
+      { plateforme: "tiktok", titre: "4 conseils", consigne: "x" },
+    ];
+    const r = avecSujetLinkedin(t, "2026-12-08");
+    expect(FONCTIONS_LINKEDIN.map((f) => f.titre)).toContain(r[0].titre);
+    expect(r[1].titre).toBe("4 conseils");
+  });
+});

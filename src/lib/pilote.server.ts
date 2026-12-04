@@ -15,6 +15,7 @@ import {
   planDuJour,
   rythmeCroissance,
   tachesDuJour,
+  avecSujetLinkedin,
 } from "./pilote";
 
 // Passé 6 h 30 (heure de Paris), si l'IA ne donne toujours pas de sujets, on
@@ -123,7 +124,7 @@ export async function planifierJournees(
           if (secours.length >= plan.heures.length) sujets = secours;
         }
         if (!sujets) throw new Error("réponse de l'IA inutilisable");
-        taches = tachesDuJour(plan.creneaux, sujets, categories, enCroissance, strategie);
+        taches = avecSujetLinkedin(tachesDuJour(plan.creneaux, sujets, categories, enCroissance, strategie), u.jour);
       }
       // Série « Une journée de… » (essai d'une semaine) : l'épisode du jour,
       // en plus des sujets choisis par l'IA.
