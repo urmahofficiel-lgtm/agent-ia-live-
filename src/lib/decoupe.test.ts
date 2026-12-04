@@ -188,3 +188,13 @@ describe("garde-fou de marque dans le script (21/11)", () => {
     expect(s?.plans).toHaveLength(5);
   });
 });
+
+import { lireHistoire as lireH } from "./decoupe-script";
+describe("script de présentation court", () => {
+  const plan = (t: string) => ({ titre: t, extrait: "Tu dictes ton devis sur le chantier", phrase: "Tu dictes ton *devis*", icones: [NOMS_ICONES_DECOUPE[0]], photo: "builder" });
+  const json = JSON.stringify({ plans: [plan("LA PAPERASSE DU SOIR"), plan("TU DICTES LE DEVIS"), plan("LE PDF EST PRÊT")], legende: "" });
+  it("accepte 3 plans pour une présentation, pas pour une histoire", () => {
+    expect(lireH(json, "", [], 3)?.plans).toHaveLength(3);
+    expect(lireH(json, "")).toBeNull();
+  });
+});

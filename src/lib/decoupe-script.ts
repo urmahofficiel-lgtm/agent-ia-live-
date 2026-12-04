@@ -76,13 +76,14 @@ export function diagnosticHistoire(reponse: string): string {
   if (debut === -1 || fin <= debut) return "pas de JSON dans la réponse";
   try {
     const j = JSON.parse(reponse.slice(debut, fin + 1)) as { plans?: unknown[] };
-    return `${(j.plans ?? []).length} plans reçus, moins de 5 gardés (chiffre absent des sources, anglais, icône inconnue ou mot interdit)`;
+    return `${(j.plans ?? []).length} plans reçus, trop peu gardés (chiffre absent des sources, anglais, icône inconnue ou mot interdit)`;
   } catch {
     return `JSON coupé ou invalide (${reponse.length} caractères)`;
   }
 }
 
-export function lireHistoire(reponse: string, sources: string, interdits: string[] = []): ScriptHistoire | null {
+// minimum : 5 plans pour une histoire ; 3 pour une présentation (l'image finale de la marque s'ajoute après).
+export function lireHistoire(reponse: string, sources: string, interdits: string[] = [], minimum = 5): ScriptHistoire | null {
   const debut = reponse.indexOf("{");
   const fin = reponse.lastIndexOf("}");
   if (debut === -1 || fin <= debut) return null;
@@ -103,7 +104,7 @@ export function lireHistoire(reponse: string, sources: string, interdits: string
       const recherche_photo = court(o.photo, 40).replace(/[^A-Za-z ]/g, "").trim() || undefined;
       return [{ titre, extrait, phrase, icones: [noms[0], noms[1]], recherche_photo }];
     });
-    if (plans.length < 5) return null;
+    if (plans.length < minimum) return null;
     const legende = court(j.legende, 600);
     return { plans: plans.slice(0, 7), legende: texteInvente(legende, sources) || marqueDite(legende) ? "" : legende };
   } catch {

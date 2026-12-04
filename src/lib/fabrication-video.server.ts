@@ -458,6 +458,7 @@ async function fabriquerHistoire(
     })),
     textes,
     interdits,
+    presentation ? 3 : 5,
   );
   let script = await ecrire(false);
   if (!script) {
