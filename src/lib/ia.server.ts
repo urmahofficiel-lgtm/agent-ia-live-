@@ -437,6 +437,33 @@ async function imageGemini(prompt: string, format: [number, number], erreurs: st
   return null;
 }
 
+// Cloudflare Workers AI (FLUX schnell, environ 150 à 200 images gratuites par
+// jour) : secours après NVIDIA, avant Gemini (accord de Younes du 05/12/2026).
+async function imageCloudflare(prompt: string, erreurs: string[]) {
+  const compte = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const jeton = process.env.CLOUDFLARE_API_TOKEN;
+  if (!compte || !jeton) return null;
+  try {
+    const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${compte}/ai/run/@cf/black-forest-labs/flux-1-schnell`, {
+      method: "POST",
+      signal: AbortSignal.timeout(45_000),
+      headers: { Authorization: `Bearer ${jeton}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt: prompt.slice(0, 2000), steps: 4 }),
+    });
+    console.info("Cloudflare image", r.status);
+    if (!r.ok) {
+      erreurs.push(`cloudflare ${r.status}`);
+      return null;
+    }
+    const json = (await r.json()) as { result?: { image?: string } };
+    if (json.result?.image) return { mime: "image/jpeg", base64: json.result.image, moteur: "Cloudflare FLUX" };
+    erreurs.push("cloudflare : pas d'image");
+  } catch {
+    erreurs.push("cloudflare trop lent");
+  }
+  return null;
+}
+
 export async function genererImage(prompt: string, plateforme: string | null) {
   const cle = cleNvidia();
   const format = formatImage(plateforme);
@@ -471,6 +498,8 @@ export async function genererImage(prompt: string, plateforme: string | null) {
     erreurs.push(`${modele.split("/")[1]} : image refusée par le filtre`);
   }
   if (!cle) erreurs.push("clé NVIDIA absente");
+  const cloudflare = await imageCloudflare(prompt, erreurs);
+  if (cloudflare) return cloudflare;
   const gemini = await imageGemini(prompt, format, erreurs);
   if (gemini) return gemini;
   throw new Error(`Création d'image impossible (${erreurs.join(", ")}).`);

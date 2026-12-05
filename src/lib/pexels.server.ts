@@ -1,9 +1,23 @@
 import { choisirVideo, langueRecherche, lienPhoto, type PhotoPexels, type VideoPexels } from "./pexels";
+import { choisirPhotoPixabay, choisirVideoPixabay, type PhotoPixabay, type VideoPixabay } from "./pixabay";
 
 const BASE = "https://api.pexels.com";
 const TAILLE_MAX = 30_000_000;
 
-export const pexelsConfigure = () => Boolean(process.env.PEXELS_API_KEY);
+// Pexels d'abord, Pixabay en secours (clé PIXABAY_API_KEY, accord de Younes du 05/12/2026).
+export const pexelsConfigure = () => Boolean(process.env.PEXELS_API_KEY || process.env.PIXABAY_API_KEY);
+
+async function pixabay<T>(chemin: "" | "videos/", params: Record<string, string>): Promise<T[]> {
+  const cle = process.env.PIXABAY_API_KEY;
+  if (!cle) return [];
+  const q = new URLSearchParams({ key: cle, safesearch: "true", per_page: "20", ...params });
+  const r = await fetch(`https://pixabay.com/api/${chemin}?${q}`, { signal: AbortSignal.timeout(15_000) }).catch(() => null);
+  if (!r?.ok) {
+    console.warn("Pixabay", chemin, r?.status);
+    return [];
+  }
+  return (((await r.json()) as { hits?: T[] }).hits ?? []);
+}
 
 async function appel<T>(chemin: string): Promise<T | null> {
   const cle = process.env.PEXELS_API_KEY;
@@ -33,9 +47,15 @@ export async function sequenceVerticale(recherche: string, duree: number, dejaVu
   const q = new URLSearchParams({ query: recherche, orientation: "portrait", size: "medium", per_page: "15", locale: langueRecherche(recherche) });
   const r = await appel<{ videos: VideoPexels[] }>(`/videos/search?${q}`);
   const choix = r ? choisirVideo(r.videos ?? [], duree, dejaVus) : null;
-  if (!choix) return null;
-  dejaVus.add(choix.id);
-  return telecharger(choix.fichier.link);
+  if (choix) {
+    dejaVus.add(choix.id);
+    return telecharger(choix.fichier.link);
+  }
+  // Secours Pixabay (vidéos horizontales le plus souvent : le montage recadre).
+  const p = choisirVideoPixabay(await pixabay<VideoPixabay>("videos/", { q: recherche.slice(0, 100) }), duree, dejaVus);
+  if (!p) return null;
+  dejaVus.add(p.id);
+  return telecharger(p.url);
 }
 
 // Photo réelle (secours quand la génération d'image IA échoue).
@@ -53,7 +73,19 @@ export async function photo(
   });
   const r = await appel<{ photos: PhotoPexels[] }>(`/v1/search?${q}`);
   const p = r?.photos?.find((x) => !dejaVus.has(x.id));
-  if (!p) return null;
-  dejaVus.add(p.id);
-  return telecharger(lienPhoto(p, orientation));
+  if (p) {
+    dejaVus.add(p.id);
+    return telecharger(lienPhoto(p, orientation));
+  }
+  // Secours Pixabay.
+  const hits = await pixabay<PhotoPixabay>("", {
+    q: recherche.slice(0, 100),
+    image_type: "photo",
+    orientation: orientation === "paysage" ? "horizontal" : orientation === "portrait" ? "vertical" : "all",
+    lang: langueRecherche(recherche).slice(0, 2),
+  });
+  const px = choisirPhotoPixabay(hits, dejaVus);
+  if (!px) return null;
+  dejaVus.add(px.id);
+  return telecharger(px.url);
 }
