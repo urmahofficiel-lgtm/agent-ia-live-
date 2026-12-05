@@ -191,8 +191,8 @@ describe("plan du jour par marché", () => {
       ],
       { facebook: 1 },
       CRENEAUX,
-      "2026-10-01",
-      matin,
+      "2026-10-02",
+      new Date("2026-10-02T03:10:00Z"),
     );
     // Un seul sujet pour la journée : celui de 12:30, repris en espagnol ou
     // en portugais à 18:30 (créneau libre).
@@ -201,7 +201,8 @@ describe("plan du jour par marché", () => {
     expect(enPlus).toHaveLength(1);
     expect(["es-ES", "pt-PT"]).toContain(enPlus[0].marche);
     expect(enPlus[0].sujet).toBe(0);
-    // Langue différente le lendemain.
+    // Langue différente au jour suivant qui a un post étranger (1 post
+    // français par jour : un post étranger tous les 4 jours, soit 80 % en français).
     const demain = planDuJour(
       [
         {
@@ -212,10 +213,18 @@ describe("plan du jour par marché", () => {
       ],
       { facebook: 1 },
       CRENEAUX,
-      "2026-10-02",
-      new Date("2026-10-02T03:10:00Z"),
+      "2026-10-06",
+      new Date("2026-10-06T03:10:00Z"),
     ).creneaux.find((c) => c.heure === "18:30");
     expect(demain?.marche).not.toBe(enPlus[0].marche);
+    const lendemain = planDuJour(
+      [{ plateforme: "facebook", marche: "fr-FR", en_plus: ["es-ES", "pt-PT"] }],
+      { facebook: 1 },
+      CRENEAUX,
+      "2026-10-03",
+      new Date("2026-10-03T03:10:00Z"),
+    );
+    expect(lendemain.creneaux.filter((c) => c.marche !== "fr-FR")).toHaveLength(0);
   });
 
   it("un réseau seul reste en France", () => {

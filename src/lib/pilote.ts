@@ -266,7 +266,12 @@ export function planDuJour(
     const dedies = liste
       .filter((x) => x.plateforme === c.plateforme)
       .map((x) => x.marche);
-    const marche = langueDuJour(c.en_plus, jour, dedies);
+    // Environ 80 % de posts en français (décision de Younes du 05/12/2026) :
+    // le post en langue étrangère ne part que tous les `pas` jours, selon le
+    // nombre de posts français du réseau (1 par jour → un jour sur 4).
+    const pas = pasLangueEnPlus(postsParJour(rythme, c.plateforme));
+    if (numeroJour(jour) % pas !== 0) continue;
+    const marche = langueDuJour(c.en_plus, jour, dedies, pas);
     if (!marche) continue;
     const prises = heuresDuJour(postsParJour(rythme, c.plateforme), creneaux);
     const libres = tous.filter((h) => !prises.includes(h));
@@ -521,3 +526,8 @@ export function avecSujetLinkedin<T extends { plateforme: string; titre: string;
     t.plateforme === "linkedin" ? { ...t, titre: s.titre, consigne: `${s.consigne}\n\nType de publication : annonce d'une fonction concrète de l'outil.\n${REGLES_PILOTE}` } : t,
   );
 }
+
+// Part visée de posts en français : 80 %. Avec n posts français par jour, un
+// post étranger tous les `pas` jours donne n·pas / (n·pas + 1) ≥ 80 %.
+export const pasLangueEnPlus = (n: number) => Math.max(1, Math.ceil(4 / Math.max(1, n)));
+export const numeroJour = (jour: string) => Math.floor(Date.parse(`${jour}T00:00:00Z`) / 86_400_000);

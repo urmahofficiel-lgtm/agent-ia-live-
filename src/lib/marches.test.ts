@@ -98,3 +98,22 @@ describe("marchés (langue + pays)", () => {
     ]);
   });
 });
+
+import { pasLangueEnPlus } from "./pilote";
+describe("80 % de posts en français", () => {
+  it("espace le post étranger selon le nombre de posts français", () => {
+    expect(pasLangueEnPlus(1)).toBe(4);
+    expect(pasLangueEnPlus(2)).toBe(2);
+    expect(pasLangueEnPlus(3)).toBe(2);
+    expect(pasLangueEnPlus(4)).toBe(1);
+  });
+  it("passe par toutes les langues malgré l'espacement", () => {
+    const vues = new Set<string | null>();
+    for (let d = 0; d < 40; d++) {
+      const jour = new Date(Date.UTC(2026, 11, 1 + d)).toISOString().slice(0, 10);
+      const n = Math.floor(Date.parse(`${jour}T00:00:00Z`) / 86_400_000);
+      if (n % 4 === 0) vues.add(langueDuJour(["it-IT", "es-ES", "de-DE"], jour, [], 4));
+    }
+    expect(vues.size).toBe(3);
+  });
+});

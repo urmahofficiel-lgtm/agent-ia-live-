@@ -185,6 +185,7 @@ export function reglesMarche(id: string | null | undefined): string {
 - Traduis aussi les formules imposées (par exemple « Essai gratuit : lien sur notre page », « lien en bio »).
 - Hashtags en ${m.langue}, ceux que la clientèle visée utilise vraiment en ${m.pays} : n'utilise pas les hashtags français de la fiche.
 - Ne parle d'aucune loi, norme ou obligation (ni française comme Factur-X, la réforme 2026 ou le FEC, ni du pays visé) : parle du travail au quotidien et des bénéfices.
+- Adapte le SUJET au pays, pas seulement la langue : rien de propre à la France (MaPrimeRénov', CEE, RGE, Qualibat, URSSAF, SMIC, TVA française, Chorus Pro, marchés publics français, prix en euros de la fiche…). Si le sujet donné est français, garde seulement l'idée universelle (le chantier, le client, le devis, le temps perdu) et n'invente aucun équivalent local (nom d'aide, d'organisme ou chiffre).
 - Garde le nom de la marque tel quel.`;
 }
 
@@ -245,12 +246,15 @@ export function langueDuJour(
   enPlus: string[] | undefined,
   jour: string,
   exclues: string[] = [],
+  // Un post en langue étrangère tous les `pas` jours : la rotation avance d'un
+  // cran à chacun de ces jours, pour passer par toutes les langues.
+  pas = 1,
 ): string | null {
   const liste = MARCHES.map((m) => m.id).filter(
     (id) => (enPlus ?? []).includes(id) && !exclues.includes(id),
   );
   if (!liste.length) return null;
-  const numero = Math.floor(Date.parse(`${jour}T00:00:00Z`) / 86_400_000);
+  const numero = Math.floor(Math.floor(Date.parse(`${jour}T00:00:00Z`) / 86_400_000) / Math.max(1, pas));
   return liste[((numero % liste.length) + liste.length) % liste.length];
 }
 
