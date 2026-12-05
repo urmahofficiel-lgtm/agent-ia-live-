@@ -131,3 +131,10 @@ describe("source des liens", () => {
     expect(avecSource("pas une adresse", "email")).toBe("pas une adresse");
   });
 });
+
+describe("source des liens publiés", () => {
+  it("marque les liens BTP Ecosystem du réseau, pas les autres sites", () => {
+    expect(avecSource("https://www.btp-ecosystem.com/tarifs", "tiktok")).toBe("https://www.btp-ecosystem.com/tarifs?utm_source=tiktok");
+    expect(avecSource("https://exemple.fr/", "tiktok")).toBe("https://exemple.fr/");
+  });
+});

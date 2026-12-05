@@ -2,6 +2,7 @@ import { publierYoutube, type IdentifiantsYoutube } from "./youtube.server";
 import { prolongerJetonThreads, publierThreads } from "./threads.server";
 import { PLATEFORMES } from "./plateformes";
 import { nettoyerPost } from "./texte";
+import { avecSource } from "./email";
 import { clientMoteur } from "./supabase-serveur";
 import {
   commenterFacebook,
@@ -29,6 +30,14 @@ export type CompteCible = { fournisseur: string | null; compte_externe_id: strin
 
 // Remplace les liens du post par des liens courts qui comptent les clics. En
 // cas de souci, le post part avec ses liens d'origine.
+function avecSourceReseau(texte: string, plateforme: string) {
+  const source = plateforme.replace(/[^a-z0-9_-]/gi, "").toLowerCase() || "social";
+  return texte.replace(/https?:\/\/[^\s<>"«»]+/g, (url) => {
+    const propre = url.replace(/[.,;:!?)\]]+$/, "");
+    return avecSource(propre, source) + url.slice(propre.length);
+  });
+}
+
 async function suivreLiens(texte: string, plateforme: string, userId: string, tacheId: string) {
   if (!lienCliquable(plateforme)) return texte;
   const liens = trouverLiens(texte).slice(0, 5);
@@ -93,6 +102,10 @@ export async function publierAvecSuite(
   const rien = async () => {};
   // Dernier filet de sécurité : jamais de markdown affiché tel quel sur un réseau.
   texte = nettoyerPost(texte);
+  // Liens vers btp-ecosystem.com marqués du réseau (?utm_source=tiktok…) :
+  // BTP Ecosystem rattache ensuite chaque inscrit à sa source.
+  texte = avecSourceReseau(texte, plateforme);
+  if (extras.premierCommentaire) extras = { ...extras, premierCommentaire: avecSourceReseau(extras.premierCommentaire, plateforme) };
   if (tacheId) texte = await suivreLiens(texte, plateforme, userId, tacheId);
   const images = extras.images ?? [];
   const commentaire = extras.premierCommentaire?.trim() || null;
