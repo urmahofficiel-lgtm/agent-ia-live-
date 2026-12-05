@@ -3,6 +3,8 @@ import { estEtranger, marcheDe } from "./marches";
 import { demanderIA, formatImage, genererImage, promptImage, rediger, type Consigne } from "./ia.server";
 import { consigneChoixPhoto, lireChoixPhoto, photosDisponibles, type PhotoStockee } from "./phototheque";
 import { composerVisuel, textesVisuel } from "./visuel.server";
+import { photo as photoDeBanque } from "./pexels.server";
+import { lireMotsCles, motsClesDeSecours, orientationDuFormat } from "./recherche-photo";
 import { ligneContexte } from "./visuel";
 import { couleurDuSite } from "./site.server";
 import { ACCENT_DEFAUT } from "./couleurs";
@@ -88,14 +90,25 @@ export async function preparer(t: TacheAPreparer, contexte: string | null, e: Ec
         // Place laissée au texte incrusté.
         if (style !== "photo") prompt += " Keep the lower third simple and uncluttered.";
         await e.journal("info", `Idée de visuel : ${prompt.slice(0, 160)}`);
+        // Vraie photo de banque d'abord (Pexels puis Pixabay) : meilleure
+        // qualité que l'image IA (demande de Younes du 05/12/2026). L'IA ne
+        // sert qu'en secours.
+        const reel = await vraiePhoto(prompt, t.plateforme);
+        if (reel) {
+          image = { mime: "image/jpeg", base64: reel.donnees.toString("base64") };
+          prompt = `Photo de banque d'images (${reel.recherche}) : ${prompt}`;
+          await e.journal("info", `📷 Vraie photo trouvée (« ${reel.recherche} »).`);
+        }
+      }
+      if (!image && style !== "citation" && !stockee) {
         await e.journal("action", "🖼️ Génération de l'image par IA…");
         try {
           const cree = await genererImage(prompt, t.plateforme);
           image = { mime: cree.mime, base64: cree.base64 };
           await e.journal("info", `Image créée (${cree.moteur}).`);
         } catch (err) {
-          // Jamais de photo de banque d'images au hasard (hors sujet, pas au
-          // niveau de la marque) : fond aux couleurs de la marque et titre du post.
+          // Ni vraie photo adaptée ni image IA : fond aux couleurs de la marque
+          // et titre du post.
           await e.journal("erreur", `Image IA indisponible (${err instanceof Error ? err.message.slice(0, 160) : "erreur"}) : visuel aux couleurs de la marque à la place.`);
           if (!rendu) {
             rendu = "citation";
@@ -137,4 +150,22 @@ export async function preparer(t: TacheAPreparer, contexte: string | null, e: Ec
   }
 
   return { brouillon, visuel_url };
+}
+
+
+// Vraie photo de banque d'images pour un visuel : mots-clés choisis par l'IA à
+// partir de la description, puis recherche Pexels (Pixabay en secours).
+async function vraiePhoto(description: string, plateforme: string | null): Promise<{ donnees: Buffer; recherche: string } | null> {
+  let recherche = motsClesDeSecours(description);
+  try {
+    const r = await demanderIA(
+      `Donne 3 à 4 mots-clés EN ANGLAIS pour trouver sur une banque d'images (Pexels) une vraie photo de qualité qui illustre ce visuel. Des noms concrets (métier, objet, lieu), pas d'adjectif. Réponds sur une seule ligne : STOCK: mot, mot, mot\n\nVisuel : ${description.slice(0, 600)}`,
+      { systeme: "Tu choisis des mots-clés de recherche d'images.", maxTokens: 60, delaiTotal: 20_000 },
+    );
+    recherche = lireMotsCles(r) ?? recherche;
+  } catch {
+    // mots-clés de secours
+  }
+  const donnees = await photoDeBanque(recherche, orientationDuFormat(formatImage(plateforme))).catch(() => null);
+  return donnees && donnees.length > 40_000 ? { donnees, recherche } : null;
 }
