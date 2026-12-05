@@ -452,7 +452,9 @@ async function imageCloudflare(prompt: string, erreurs: string[]) {
     });
     console.info("Cloudflare image", r.status);
     if (!r.ok) {
-      erreurs.push(`cloudflare ${r.status}`);
+      // Message de Cloudflare dans le journal (jeton, compte ou quota en cause).
+      const detail = ((await r.json().catch(() => ({}))) as { errors?: { code?: number; message?: string }[] }).errors?.[0];
+      erreurs.push(`cloudflare ${r.status}${detail ? ` ${detail.code ?? ""} ${(detail.message ?? "").slice(0, 60)}` : ""}`);
       return null;
     }
     const json = (await r.json()) as { result?: { image?: string } };
