@@ -1,4 +1,5 @@
 import { choisirVideo, langueRecherche, lienPhoto, type PhotoPexels, type VideoPexels } from "./pexels";
+import { classerPhotos } from "./recherche-photo";
 import { choisirPhotoPixabay, choisirVideoPixabay, type PhotoPixabay, type VideoPixabay } from "./pixabay";
 
 const BASE = "https://api.pexels.com";
@@ -72,7 +73,7 @@ export async function photo(
     locale: langueRecherche(recherche),
   });
   const r = await appel<{ photos: PhotoPexels[] }>(`/v1/search?${q}`);
-  const p = r?.photos?.find((x) => !dejaVus.has(x.id));
+  const p = classerPhotos(r?.photos ?? [], (x) => x.alt, recherche).find((x) => !dejaVus.has(x.id));
   if (p) {
     dejaVus.add(p.id);
     return telecharger(lienPhoto(p, orientation));
@@ -84,7 +85,7 @@ export async function photo(
     orientation: orientation === "paysage" ? "horizontal" : orientation === "portrait" ? "vertical" : "all",
     lang: langueRecherche(recherche).slice(0, 2),
   });
-  const px = choisirPhotoPixabay(hits, dejaVus);
+  const px = choisirPhotoPixabay(classerPhotos(hits, (x) => x.tags, recherche), dejaVus);
   if (!px) return null;
   dejaVus.add(px.id);
   return telecharger(px.url);

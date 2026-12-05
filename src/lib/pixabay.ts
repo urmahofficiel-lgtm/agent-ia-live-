@@ -2,7 +2,7 @@
 // mention obligatoire) : second fournisseur quand Pexels n'a rien d'adapté.
 // Logique pure, partagée par le serveur et les tests.
 
-export type PhotoPixabay = { id: number; largeImageURL?: string; webformatURL?: string; imageWidth?: number; imageHeight?: number };
+export type PhotoPixabay = { id: number; largeImageURL?: string; webformatURL?: string; imageWidth?: number; imageHeight?: number; tags?: string };
 export type FichierVideoPixabay = { url?: string; width?: number; height?: number; size?: number };
 export type VideoPixabay = { id: number; duration: number; videos?: Record<string, FichierVideoPixabay | undefined> };
 

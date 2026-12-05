@@ -3,7 +3,7 @@
 
 export type FichierVideo = { link: string; width: number; height: number; file_type?: string; quality?: string | null };
 export type VideoPexels = { id: number; duration: number; video_files: FichierVideo[] };
-export type PhotoPexels = { id: number; src: Record<string, string> };
+export type PhotoPexels = { id: number; src: Record<string, string>; alt?: string };
 
 // Fichier vidéo vertical le plus léger qui reste net en 720x1280.
 export function choisirFichierVertical(v: VideoPexels): FichierVideo | null {

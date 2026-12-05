@@ -21,3 +21,20 @@ export function orientationDuFormat([largeur, hauteur]: [number, number]): "port
   const r = largeur / hauteur;
   return r < 0.9 ? "portrait" : r > 1.15 ? "paysage" : "carre";
 }
+
+// Photos hors image de marque (pose de studio, torse nu, cri, sport, mode…) :
+// jamais retenues, même si la banque les classe en premier.
+const HORS_MARQUE = /\b(shirtless|topless|naked|nude|sexy|bikini|lingerie|angry|anger|scream|screaming|shout|shouting|yell|yelling|crazy|funny|gym|fitness|bodybuilder|muscle|muscular|halloween|costume|toy|cartoon|fashion|model posing)\b/i;
+
+// Mots de la recherche retrouvés dans la description de la photo (« alt » chez
+// Pexels, « tags » chez Pixabay) : la plus fidèle d'abord, ordre de la banque à
+// égalité, photos hors marque écartées.
+export function classerPhotos<T>(candidats: T[], description: (c: T) => string | undefined, recherche: string): T[] {
+  const mots = recherche.toLowerCase().split(/[\s,]+/).filter((m) => m.length > 2).map((m) => m.slice(0, 5));
+  const note = (t: string) => mots.filter((m) => t.includes(m)).length;
+  return candidats
+    .map((c, i) => ({ c, i, t: (description(c) ?? "").toLowerCase() }))
+    .filter((x) => !HORS_MARQUE.test(x.t))
+    .sort((a, b) => note(b.t) - note(a.t) || a.i - b.i)
+    .map((x) => x.c);
+}

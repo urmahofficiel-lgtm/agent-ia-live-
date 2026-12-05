@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lireMotsCles, motsClesDeSecours, orientationDuFormat } from "./recherche-photo";
+import { classerPhotos, lireMotsCles, motsClesDeSecours, orientationDuFormat } from "./recherche-photo";
 
 describe("recherche de vraie photo", () => {
   it("lit les mots-clés de l'IA", () => {
@@ -15,5 +15,14 @@ describe("recherche de vraie photo", () => {
     expect(orientationDuFormat([1080, 1920])).toBe("portrait");
     expect(orientationDuFormat([1200, 627])).toBe("paysage");
     expect(orientationDuFormat([1080, 1080])).toBe("carre");
+  });
+
+  it("classe les photos par fidélité et écarte celles hors marque", () => {
+    const photos = [
+      { id: 1, alt: "Shirtless man screaming in hard hat" },
+      { id: 2, alt: "Woman in office" },
+      { id: 3, alt: "Construction worker holding a digital tablet on site" },
+    ];
+    expect(classerPhotos(photos, (p) => p.alt, "construction worker digital tablet").map((p) => p.id)).toEqual([3, 2]);
   });
 });
