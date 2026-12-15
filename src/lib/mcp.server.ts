@@ -18,6 +18,7 @@ import {
   redigerMessageProspect,
 } from "./prospection.server";
 import { clientMoteur } from "./supabase-serveur";
+import { consigneAvecScript, LONGUEUR_MAX_SCRIPT } from "./script-impose";
 
 // Serveur MCP (Model Context Protocol) : permet de piloter son agent depuis
 // Claude, ChatGPT ou tout client compatible. Transport « Streamable HTTP » en
@@ -158,6 +159,12 @@ const OUTILS: Outil[] = [
           default: false,
           description: "Sans validation de l'utilisateur.",
         },
+        script_voix_off: {
+          type: "string",
+          description:
+            "Texte exact de la voix off de la vidéo (facultatif, 3 000 caractères au plus). L'agent le dit MOT POUR MOT, sans le réécrire : " +
+            "un paragraphe par étape, des phrases courtes. La vidéo papier découpé suit ce texte ; l'appel à l'action de la marque est ajouté à la fin.",
+        },
       },
       required: ["sujet", "reseaux"],
     },
@@ -176,6 +183,7 @@ const OUTILS: Outil[] = [
         .max(12),
       quand: z.string().datetime({ offset: true }).optional(),
       publier_directement: z.boolean().optional(),
+      script_voix_off: z.string().min(3).max(LONGUEUR_MAX_SCRIPT).optional(),
     }),
     executer: (
       a: {
@@ -184,12 +192,13 @@ const OUTILS: Outil[] = [
         reseaux: string[];
         quand?: string;
         publier_directement?: boolean;
+        script_voix_off?: string;
       },
       appel,
     ) =>
       appel("mcp_creer_publication", {
         p_titre: a.titre || a.sujet.slice(0, 80),
-        p_consigne: a.sujet,
+        p_consigne: consigneAvecScript(a.sujet, a.script_voix_off),
         p_reseaux: [...new Set(a.reseaux)],
         p_planifiee_pour: a.quand ?? null,
         p_valider: a.publier_directement ?? false,

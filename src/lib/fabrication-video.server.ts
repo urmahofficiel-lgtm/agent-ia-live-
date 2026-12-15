@@ -19,6 +19,7 @@ import { nomStyleVideo, type StyleVideo } from "./styles";
 import { conversationDeSecours, consigneConversation, lireConversation, minutage, scenarioPour } from "./conversation-video";
 import { monterConversation } from "./conversation-video.server";
 import { fabriquerStudio } from "./studio-auto.server";
+import { plansImposes, scriptImpose } from "./script-impose";
 
 // Fabrication d'une vidéo verticale (script IA, captures de l'appli ou du
 // site, séquences Pexels, voix off, montage). Utilisée par le bouton « Créer
@@ -417,8 +418,12 @@ async function fabriquerHistoire(
   const site = siteMarque || contexte?.match(/Site \/ lien[^:]*: (\S+)/)?.[1] || "";
   const sujet = t.titre.replace(/^(histoire|présentation)\s*:\s*/i, "");
   const presentation = mode === "presentation";
-  let sources: { titre: string; url: string; texte: string }[];
-  if (presentation) {
+  // Script de voix off imposé par l'utilisateur : dit mot pour mot, sans IA scénariste.
+  const impose = scriptImpose(t.consigne);
+  let sources: { titre: string; url: string; texte: string }[] = [];
+  if (impose) {
+    await journal("info", "📝 Script de voix off imposé : l'agent le dit mot pour mot, sans le réécrire.");
+  } else if (presentation) {
     // Présentation de la marque : la fiche de la marque est la seule source.
     if (!contexte) throw new Error("fiche de la marque vide");
     sources = [{ titre: "Fiche de la marque", url: "fiche-marque", texte: contexte }];
@@ -438,7 +443,7 @@ async function fabriquerHistoire(
   const textes = sources.map((s) => `${s.titre} ${s.texte}`).join("\n") + `\n${t.titre} ${t.consigne}\n${t.brouillon ?? ""}`;
   // Histoire : la marque est interdite avant la dernière image ; présentation : permise.
   const interdits = presentation ? [] : [marque, marque.replace(/\s+/g, ""), marque.split(/\s+/)[0]].filter((m) => m.length >= 3);
-  await journal("action", `🎬 Écriture du script « ${presentation ? "Présentation" : "Histoire"} » (papier découpé) : « ${t.titre} »`);
+  if (!impose) await journal("action", `🎬 Écriture du script « ${presentation ? "Présentation" : "Histoire"} » (papier découpé) : « ${t.titre} »`);
   // Deux essais : si le premier script cite des chiffres absents des sources
   // (statistiques de marché inventées, par exemple), le second n'en a aucun.
   let derniere = "";
@@ -460,7 +465,8 @@ async function fabriquerHistoire(
     interdits,
     presentation ? 3 : 5,
   );
-  let script = await ecrire(false);
+  let script = impose ? { plans: plansImposes(impose), legende: "" } : await ecrire(false);
+  if (impose && !script?.plans.length) throw new Error("script de voix off imposé vide");
   if (!script) {
     await journal("info", `Script refusé (${diagnosticHistoire(derniere)}) : nouvel essai sans aucun chiffre.`);
     script = await ecrire(true);
