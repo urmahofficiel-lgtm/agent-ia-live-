@@ -112,6 +112,8 @@ export async function chercherEntreprises(
     // Google Maps : téléphone et site (l'e-mail est lu ensuite sur le site).
     pays === "FR" ? chercherGoogleMaps(metier, ville, max) : Promise.resolve([]),
   ]);
+  if (gmaps.status === "rejected") console.warn("Google Maps : échec", gmaps.reason);
+  else console.info(`Google Maps : ${gmaps.value.length} résultat(s) pour ${metier} ${ville}`);
   const cartes = unirCartes(
     osm.status === "fulfilled" ? osm.value : [],
     gmaps.status === "fulfilled" ? gmaps.value : [],

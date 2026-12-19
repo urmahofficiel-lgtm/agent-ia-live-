@@ -13,7 +13,10 @@ export async function chercherGoogleMaps(
   max: number,
 ): Promise<ProspectTrouve[]> {
   const cle = process.env.GOOGLE_PLACES_API_KEY;
-  if (!cle) return [];
+  if (!cle) {
+    console.info("Google Maps : clé GOOGLE_PLACES_API_KEY absente");
+    return [];
+  }
   const sortie: ProspectTrouve[] = [];
   let page: string | undefined;
   for (let i = 0; i < PAGES_MAX && sortie.length < max; i++) {
