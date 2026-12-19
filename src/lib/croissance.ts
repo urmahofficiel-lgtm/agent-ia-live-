@@ -118,11 +118,13 @@ export function melangeCroissance(jour: string, k: number): PilierCroissance[] {
 // Décision du 05/11/2026 (statistiques : Facebook 0 réaction sur 10 posts,
 // LinkedIn 3 à 15 vues) : Facebook arrêté, LinkedIn 2 posts par semaine
 // (mardi et jeudi), l'effort va sur TikTok.
+// Décision du 19/12/2026 (Younes) : Facebook et le groupe Facebook reprennent,
+// 1 post par jour chacun, à côté de TikTok, Instagram et YouTube.
 export const MAX_PAR_JOUR_CROISSANCE: Record<string, number> = {
   linkedin: 1,
   instagram: 2,
-  facebook: 0,
-  facebook_groupe: 0,
+  facebook: 1,
+  facebook_groupe: 1,
   tiktok: 3,
 };
 export const JOURS_LINKEDIN = [2, 4]; // mardi, jeudi

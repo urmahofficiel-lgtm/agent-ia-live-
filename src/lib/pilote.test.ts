@@ -383,7 +383,7 @@ describe("mode croissance", () => {
       instagram: 2,
       tiktok: 3,
       linkedin: 1,
-      facebook: 0,
+      facebook: 1,
     });
     // Un rythme plus bas que le plafond est gardé.
     expect(rythmeCroissance({ tiktok: 1 }, ["tiktok"])).toEqual({ tiktok: 1 });
