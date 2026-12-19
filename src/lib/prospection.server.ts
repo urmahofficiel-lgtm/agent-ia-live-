@@ -22,6 +22,9 @@ import {
   type ProspectARediger,
 } from "./prospection";
 import { marquesEtrangeres } from "./marque";
+import { CATEGORIES } from "./osm";
+import { chercherGoogleMaps } from "./places.server";
+import { unirCartes } from "./places";
 
 // OpenStreetMap (Overpass) : souvent téléphone, e-mail et site.
 // Serveurs Overpass publics : le principal est souvent saturé, on essaie les
@@ -101,18 +104,26 @@ export async function chercherEntreprises(
   max: number,
   pays: CodePays = "FR",
 ): Promise<(ProspectComplet & { pays: CodePays })[]> {
-  const [osm, annuaire] = await Promise.allSettled([
+  const metier = CATEGORIES.find((c) => c.id === categorie)?.nom ?? categorie;
+  const [osm, annuaire, gmaps] = await Promise.allSettled([
     chercherOsm(categorie, ville, max, pays),
     // L'annuaire officiel (SIRET, RGE) ne couvre que la France.
     pays === "FR" ? chercherAnnuaire(categorie, ville, max) : Promise.resolve([]),
+    // Google Maps : téléphone et site (l'e-mail est lu ensuite sur le site).
+    pays === "FR" ? chercherGoogleMaps(metier, ville, max) : Promise.resolve([]),
   ]);
+  const cartes = unirCartes(
+    osm.status === "fulfilled" ? osm.value : [],
+    gmaps.status === "fulfilled" ? gmaps.value : [],
+  );
   if (
+    !cartes.length &&
     osm.status === "rejected" &&
     (annuaire.status === "rejected" || !annuaire.value.length)
   )
     throw osm.reason;
   return fusionner(
-    osm.status === "fulfilled" ? osm.value : [],
+    cartes,
     annuaire.status === "fulfilled" ? annuaire.value : [],
     max,
   )
